@@ -1,0 +1,24 @@
+# dependencias
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# entorno (nunca subir claves)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# supabase local
+supabase/.temp/
+supabase/.branches/
+
+# varios
+.DS_Store
+npm-debug.log*
