@@ -91,6 +91,7 @@ export function uploadWithProgress(opts: {
   path: string;
   blob: Blob;
   onProgress: (fraction: number) => void;
+  tooLargeMessage?: string;
 }): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -116,11 +117,11 @@ export function uploadWithProgress(opts: {
       } catch {
         detail = xhr.statusText;
       }
-      if (xhr.status === 413 || /size/i.test(detail)) reject(new Error("La foto es demasiado grande (máx. 10 MB)."));
+      if (xhr.status === 413 || /size/i.test(detail)) reject(new Error(opts.tooLargeMessage ?? "El archivo es demasiado grande."));
       else if (/mime|type/i.test(detail)) reject(new Error("Ese tipo de archivo no está permitido."));
       else if (xhr.status === 401 || xhr.status === 403 || /policy|row-level/i.test(detail))
-        reject(new Error("No tienes permiso para subir fotos o la sesión ha caducado. Vuelve a entrar."));
-      else reject(new Error(`No se pudo subir la foto${detail ? `: ${detail}` : "."}`));
+        reject(new Error("No tienes permiso para subir archivos o la sesión ha caducado. Vuelve a entrar."));
+      else reject(new Error(`No se pudo subir el archivo${detail ? `: ${detail}` : "."}`));
     };
     xhr.onerror = () => reject(new Error("Sin conexión. Comprueba internet y vuelve a intentarlo."));
     xhr.ontimeout = () => reject(new Error("La subida tardó demasiado. Vuelve a intentarlo."));

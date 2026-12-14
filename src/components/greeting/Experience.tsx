@@ -2,22 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, RotateCcw, EyeOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, EyeOff, Volume2, VolumeX } from "lucide-react";
 import type { Greeting, PhotoWithUrl } from "@/lib/types";
 import { HeartIcon } from "./HeartIcon";
 import { Decorations } from "./Decorations";
 import { Letter } from "./Letter";
 import { HeartRain } from "./HeartRain";
 import { LoadingScreen } from "./LoadingScreen";
+import { useBackgroundMusic } from "./useBackgroundMusic";
 
 type Step = "cover" | "gallery" | "letter" | "final";
 
-type Props = { greeting: Greeting; photos: PhotoWithUrl[]; preview: boolean };
+type Props = { greeting: Greeting; photos: PhotoWithUrl[]; musicUrl?: string | null; preview: boolean };
 
 const primaryBtn =
   "inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-rose-deep px-9 py-3 font-display text-lg text-white shadow-[0_10px_24px_-10px_rgba(185,86,106,0.9)] transition hover:brightness-110 active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-rose-deep";
 
-export function Experience({ greeting, photos, preview }: Props) {
+export function Experience({ greeting, photos, musicUrl = null, preview }: Props) {
   const steps = useMemo<Step[]>(() => {
     const list: Step[] = ["cover"];
     if (photos.length > 0) list.push("gallery");
@@ -29,6 +30,8 @@ export function Experience({ greeting, photos, preview }: Props) {
   const [step, setStep] = useState<Step>("cover");
   const [round, setRound] = useState(0); // para reiniciar la galería al "Ver de nuevo"
   const [ready, setReady] = useState(false);
+  const music = useBackgroundMusic(musicUrl);
+  const showMusicButton = music.status === "playing" || music.status === "blocked";
 
   // Pantalla de carga: espera a las fuentes (máx. 1,8 s) con un mínimo elegante.
   useEffect(() => {
@@ -53,6 +56,12 @@ export function Experience({ greeting, photos, preview }: Props) {
     const i = steps.indexOf(step);
     goTo(steps[Math.min(i + 1, steps.length - 1)]);
   }, [steps, step, goTo]);
+
+  // La música arranca dentro del toque en "Comenzar" (iOS no permite autoplay).
+  const begin = useCallback(() => {
+    music.start();
+    next();
+  }, [music, next]);
 
   const restart = useCallback(() => {
     setRound((r) => r + 1);
@@ -81,7 +90,7 @@ export function Experience({ greeting, photos, preview }: Props) {
         </div>
       ) : null}
 
-      <main className={`safe-screen relative z-10 flex flex-col ${preview ? "pt-16" : ""}`}>
+      <main className={`safe-screen relative z-10 flex flex-col ${preview ? "pt-16" : ""} ${showMusicButton ? "pb-24" : ""}`}>
         {/* Progreso */}
         <nav aria-label="Progreso" className="mx-auto mb-2 flex gap-2">
           {steps.map((s, i) => (
@@ -95,7 +104,7 @@ export function Experience({ greeting, photos, preview }: Props) {
         </nav>
 
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-          {step === "cover" ? <Cover greeting={greeting} onStart={next} /> : null}
+          {step === "cover" ? <Cover greeting={greeting} onStart={begin} /> : null}
           {step === "gallery" ? (
             <Gallery
               key={round}
@@ -108,6 +117,22 @@ export function Experience({ greeting, photos, preview }: Props) {
           {step === "final" ? <Final greeting={greeting} photo={featured} onRestart={restart} /> : null}
         </div>
       </main>
+
+      {showMusicButton ? (
+        <button
+          type="button"
+          onClick={music.toggleMute}
+          aria-pressed={music.muted || music.status === "blocked"}
+          aria-label={music.muted || music.status === "blocked" ? "Activar música" : "Silenciar música"}
+          className="animate-fade-in fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex h-14 w-14 items-center justify-center rounded-full border border-sand bg-cream/90 text-rose-deep shadow-[0_8px_20px_-8px_rgba(61,43,33,0.5)] backdrop-blur transition active:scale-95"
+        >
+          {music.muted || music.status === "blocked" ? (
+            <VolumeX className="h-6 w-6" aria-hidden />
+          ) : (
+            <Volume2 className="h-6 w-6" aria-hidden />
+          )}
+        </button>
+      ) : null}
     </>
   );
 }

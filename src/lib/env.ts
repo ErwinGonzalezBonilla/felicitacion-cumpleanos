@@ -18,9 +18,15 @@ export function getConfiguredSiteUrl(): string | null {
 }
 
 export const PHOTOS_BUCKET = "photos";
+export const AUDIO_BUCKET = "audio";
+
+/** URL pública directa de un archivo de un bucket público. */
+export function storagePublicUrl(supabaseUrl: string, bucket: string, storagePath: string): string {
+  const safePath = storagePath.split("/").map(encodeURIComponent).join("/");
+  return `${supabaseUrl}/storage/v1/object/public/${bucket}/${safePath}`;
+}
 
 /** URL pública directa de una foto del bucket. */
 export function photoPublicUrl(supabaseUrl: string, storagePath: string): string {
-  const safePath = storagePath.split("/").map(encodeURIComponent).join("/");
-  return `${supabaseUrl}/storage/v1/object/public/${PHOTOS_BUCKET}/${safePath}`;
+  return storagePublicUrl(supabaseUrl, PHOTOS_BUCKET, storagePath);
 }

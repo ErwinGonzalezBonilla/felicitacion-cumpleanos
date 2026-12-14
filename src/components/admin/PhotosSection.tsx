@@ -108,6 +108,7 @@ export function PhotosSection({ supabase, greetingId, photos, setPhotos, feature
           path,
           blob,
           onProgress: (p) => patchUpload(item.id, { progress: p }),
+          tooLargeMessage: "La foto es demasiado grande (máx. 10 MB).",
         });
 
         patchUpload(item.id, { stage: "saving" });

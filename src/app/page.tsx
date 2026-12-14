@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const result = await loadPublicGreeting();
   if (result.kind !== "ok") return <Preparing />;
-  return <Experience greeting={result.greeting} photos={result.photos} preview={result.preview} />;
+  return <Experience greeting={result.greeting} photos={result.photos} musicUrl={result.musicUrl} preview={result.preview} />;
 }

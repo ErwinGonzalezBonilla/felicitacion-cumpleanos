@@ -1,11 +1,11 @@
 import "server-only";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { getSupabaseEnv, photoPublicUrl } from "@/lib/env";
+import { AUDIO_BUCKET, getSupabaseEnv, photoPublicUrl, storagePublicUrl } from "@/lib/env";
 import { GREETING_COLUMNS, PHOTO_COLUMNS, type Greeting, type Photo, type PhotoWithUrl } from "@/lib/types";
 
 export type PublicGreetingResult =
   | { kind: "unavailable" }
-  | { kind: "ok"; greeting: Greeting; photos: PhotoWithUrl[]; preview: boolean };
+  | { kind: "ok"; greeting: Greeting; photos: PhotoWithUrl[]; musicUrl: string | null; preview: boolean };
 
 function hasContent(g: Greeting, photoCount: number) {
   return (
@@ -44,7 +44,8 @@ export async function loadPublicGreeting(): Promise<PublicGreetingResult> {
     const list = (photos ?? []).map((p) => ({ ...p, url: photoPublicUrl(env.url, p.storage_path) }));
     if (!hasContent(greeting, list.length)) return { kind: "unavailable" };
 
-    return { kind: "ok", greeting, photos: list, preview: !greeting.is_published };
+    const musicUrl = greeting.music_path ? storagePublicUrl(env.url, AUDIO_BUCKET, greeting.music_path) : null;
+    return { kind: "ok", greeting, photos: list, musicUrl, preview: !greeting.is_published };
   } catch {
     return { kind: "unavailable" };
   }

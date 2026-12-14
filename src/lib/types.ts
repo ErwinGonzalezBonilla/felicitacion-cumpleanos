@@ -7,6 +7,7 @@ export type Greeting = {
   final_message: string;
   author_name: string;
   featured_photo_id: string | null;
+  music_path: string | null;
   is_published: boolean;
   updated_at: string;
 };
@@ -23,6 +24,6 @@ export type Photo = {
 export type PhotoWithUrl = Photo & { url: string };
 
 export const GREETING_COLUMNS =
-  "id, honoree_name, title, cover_message, letter, final_message, author_name, featured_photo_id, is_published, updated_at";
+  "id, honoree_name, title, cover_message, letter, final_message, author_name, featured_photo_id, music_path, is_published, updated_at";
 
 export const PHOTO_COLUMNS = "id, greeting_id, storage_path, caption, position, created_at";

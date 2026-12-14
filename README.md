@@ -1,6 +1,6 @@
 # Felicitación de cumpleaños con QR ♥
 
-Una persona escanea un código QR y abre una felicitación con portada, galería de fotos, carta y mensaje final.
+Una persona escanea un código QR y abre una felicitación con portada, galería de fotos, carta y mensaje final, con música de fondo opcional.
 Todo el contenido se gestiona desde un panel privado (`/admin`) pensado para usarse desde el móvil.
 
 - **Página pública:** `https://TU-PROYECTO.vercel.app`
@@ -31,7 +31,10 @@ Tecnología: Next.js 15.5 (App Router), React 19, TypeScript, Tailwind CSS v4, S
 ```
 felicitacion-cumpleanos/
 ├── supabase/
-│   └── migrations/0001_init.sql   ← SQL que se pega en Supabase (tablas, permisos, bucket)
+│   ├── config.jsonc               ← configuración de la CLI de Supabase (sin claves)
+│   └── migrations/
+│       ├── 0001_init.sql          ← tablas, permisos, bucket de fotos
+│       └── 0002_music.sql         ← música: columna music_path y bucket "audio"
 ├── src/
 │   ├── middleware.ts              ← refresca la sesión y protege /admin
 │   ├── app/
@@ -44,12 +47,13 @@ felicitacion-cumpleanos/
 │   │       ├── page.tsx           ← panel (solo administradores)
 │   │       └── login/page.tsx     ← inicio de sesión
 │   ├── components/
-│   │   ├── greeting/              ← portada, galería, carta, final, corazones
-│   │   └── admin/                 ← panel, fotos, QR, formulario de login
+│   │   ├── greeting/              ← portada, galería, carta, final, corazones, música
+│   │   └── admin/                 ← panel, fotos, música, QR, formulario de login
 │   └── lib/
 │       ├── supabase/              ← clientes de navegador, servidor y middleware
 │       ├── data.ts                ← carga de la felicitación para "/"
-│       ├── image.ts               ← compresión y subida de fotos con progreso
+│       ├── image.ts               ← compresión y subida de archivos con progreso
+│       ├── audio.ts               ← validación de canciones (MP3/M4A/AAC)
 │       ├── env.ts                 ← lectura segura de variables de entorno
 │       └── types.ts
 ├── .env.example                   ← plantilla de variables (sin valores)
@@ -66,11 +70,21 @@ felicitacion-cumpleanos/
 3. Espera a que termine de crearse (1-2 minutos).
 
 ### 2.2 Crear las tablas y permisos
-1. En el menú izquierdo: **SQL Editor** → **New query**.
-2. Abre el archivo [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), copia **todo** su contenido y pégalo.
-3. Pulsa **Run**. Debe terminar con *Success. No rows returned*.
+Hay dos migraciones y se aplican **en orden**: `0001_init.sql` y después `0002_music.sql`.
 
-Se puede volver a ejecutar sin problema: no borra datos ni duplica nada.
+**Con la CLI** (lo que se usa en este proyecto, ya vinculado):
+
+```bash
+npx supabase login                     # una vez, en una terminal normal
+npx supabase link --project-ref TU_REF # una vez
+npx supabase db push --remote          # aplica las migraciones pendientes
+```
+
+**O a mano:** en **SQL Editor** → **New query**, pega el contenido completo de
+[`0001_init.sql`](supabase/migrations/0001_init.sql), pulsa **Run**, y repite con
+[`0002_music.sql`](supabase/migrations/0002_music.sql).
+
+Las dos se pueden volver a ejecutar sin problema: no borran datos ni duplican nada.
 
 ### 2.3 Cerrar el registro público
 **Authentication → Sign In / Providers** (en versiones antiguas: *Authentication → Settings*):
@@ -206,6 +220,17 @@ Hazla una vez desplegado en Vercel, con un móvil y, a ser posible, un segundo m
 - [ ] Escribir un pie de foto → **Guardar cambios** → se mantiene tras recargar.
 - [ ] **Eliminar** una foto → pide confirmación y desaparece. En Supabase → *Storage → photos* el archivo ya no está.
 
+### Música
+- [ ] Pestaña **Música** → **Subir canción** con un MP3 o M4A → barra de progreso → aparece un reproductor y suena.
+- [ ] Intentar subir algo que no sea audio, o de más de 15 MB → mensaje claro de error.
+- [ ] **Reemplazar** con otra canción → suena la nueva. En Supabase → *Storage → audio* solo queda un archivo.
+- [ ] **Eliminar** → pide confirmación, desaparece el reproductor y el archivo ya no está en *Storage → audio*.
+- [ ] En la página pública: al abrirla **no suena nada**; al pulsar **Comenzar** empieza suave (fundido) y se repite.
+- [ ] El botón redondo de abajo a la derecha silencia y vuelve a activar la música.
+- [ ] En iPhone: probar con el interruptor de silencio activado y desactivado.
+- [ ] Bloquear el móvil o cambiar de app → la música se pausa; al volver, sigue.
+- [ ] Sin música subida → la felicitación funciona igual que antes y no aparece el botón.
+
 ### Vista previa y publicación
 - [ ] Con la felicitación **OCULTA**, pulsar **Ver felicitación** → se ve con la etiqueta «Vista previa · OCULTA».
 - [ ] En otro móvil (o en una ventana de incógnito) → se ve «La sorpresa se está preparando».
@@ -255,6 +280,15 @@ Las fotos, el orden y la estrella se guardan solos al momento. Los textos y los 
 - Debajo verás cómo queda de verdad, sobre el papel.
 - Pulsa **Guardar cambios**.
 
+### Poner música (pestaña «Música», opcional)
+1. Pulsa **Subir canción** y elige el archivo (MP3 o M4A, máximo 15 MB).
+   - En iPhone, la canción tiene que estar en la app **Archivos** (las canciones de Apple Music no se pueden elegir).
+2. Espera a que termine la barrita. Aparece un reproductor para escucharla.
+3. Para cambiarla, pulsa **Reemplazar**. Para quitarla, **Eliminar**.
+
+La música se guarda sola al momento. En la felicitación empieza a sonar cuando se pulsa **Comenzar**
+(los móviles no dejan que suene sola al abrir la página) y se puede silenciar con el botón redondo de abajo.
+
 ### Ver cómo queda
 - Pulsa **Ver felicitación**. Se abre en otra pestaña. Aunque esté oculta, tú la puedes ver porque has entrado con tu cuenta.
 
@@ -281,6 +315,7 @@ Las fotos, el orden y la estrella se guardan solos al momento. Los textos y los 
   - Nadie puede añadirse a `admins` desde la web: solo desde el SQL Editor.
 - Fotos: el bucket `photos` es público **solo para abrir una foto por su enlace**. Los nombres son UUID aleatorios (imposibles de adivinar) y nadie puede **listar** el bucket. Solo los administradores pueden subir, cambiar o borrar fotos. Máximo 10 MB y solo JPG, PNG y WebP. El panel comprime las fotos antes de subirlas (máx. 2000 px, JPEG).
 - Al borrar una foto desde el panel, se borra también el archivo del almacenamiento.
+- Música: bucket `audio` con las mismas reglas (lectura por URL, sin listado, escritura solo admins), máximo 15 MB y solo MP3/M4A/AAC. Al reemplazar o eliminar la canción se borra el archivo anterior.
 - La web tiene `noindex`: no aparecerá en Google.
 - Los archivos `.env*` (salvo `.env.example`) están en `.gitignore` y nunca se suben a GitHub.
 
@@ -296,4 +331,6 @@ Las fotos, el orden y la estrella se guardan solos al momento. Los textos y los 
 | «Falta la felicitación en la base de datos» | No se ejecutó la migración SQL. Vuelve a ejecutar `0001_init.sql`. |
 | Error al subir fotos | Comprueba que la migración creó el bucket `photos` (Storage) y que el usuario está en `admins`. |
 | El QR muestra la dirección equivocada | Revisa `NEXT_PUBLIC_SITE_URL` en Vercel, haz **Redeploy** y descarga el QR otra vez. |
+| No suena la música | Comprueba que hay canción en la pestaña **Música** y que se ha pulsado **Comenzar**. En iPhone, revisa el volumen y el interruptor de silencio. |
+| Error al subir la música | Comprueba que se aplicó `0002_music.sql` (debe existir el bucket `audio` en Storage) y que el archivo es MP3/M4A/AAC de menos de 15 MB. |
 | «Esta cuenta aún no está confirmada» | En Supabase → Authentication → Users, confirma el usuario (o vuelve a crearlo con *Auto Confirm User*). |

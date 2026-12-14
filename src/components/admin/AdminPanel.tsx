@@ -10,6 +10,7 @@ import {
   FileText,
   Images,
   Loader2,
+  Music,
   QrCode,
   Save,
   UserRound,
@@ -21,16 +22,18 @@ import { Letter } from "@/components/greeting/Letter";
 import { SignOutButton } from "./SignOutButton";
 import { PhotosSection } from "./PhotosSection";
 import { QrSection } from "./QrSection";
+import { MusicSection } from "./MusicSection";
 import { TextArea, TextInput } from "./Fields";
 
 type Fields = Pick<Greeting, "honoree_name" | "title" | "cover_message" | "final_message" | "author_name" | "letter">;
 const FIELD_KEYS: (keyof Fields)[] = ["honoree_name", "title", "cover_message", "final_message", "author_name", "letter"];
 
-type Tab = "datos" | "fotos" | "carta" | "qr";
+type Tab = "datos" | "fotos" | "carta" | "musica" | "qr";
 const TABS: { id: Tab; label: string; Icon: typeof Images }[] = [
   { id: "datos", label: "Datos", Icon: UserRound },
   { id: "fotos", label: "Fotos", Icon: Images },
   { id: "carta", label: "Carta", Icon: FileText },
+  { id: "musica", label: "Música", Icon: Music },
   { id: "qr", label: "QR", Icon: QrCode },
 ];
 
@@ -61,6 +64,7 @@ export function AdminPanel({ initialGreeting, initialPhotos, email }: Props) {
   );
   const [published, setPublished] = useState(initialGreeting.is_published);
   const [featuredId, setFeaturedId] = useState<string | null>(initialGreeting.featured_photo_id);
+  const [musicPath, setMusicPath] = useState<string | null>(initialGreeting.music_path ?? null);
   const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
   const [tab, setTab] = useState<Tab>("datos");
 
@@ -213,7 +217,7 @@ export function AdminPanel({ initialGreeting, initialPhotos, email }: Props) {
 
       {/* Pestañas */}
       <nav
-        className="sticky top-0 z-20 mt-4 grid grid-cols-4 gap-1 border-b border-sand bg-cream/95 px-2 pt-2 backdrop-blur"
+        className="sticky top-0 z-20 mt-4 grid grid-cols-5 gap-1 border-b border-sand bg-cream/95 px-2 pt-2 backdrop-blur"
         role="tablist"
         aria-label="Secciones"
       >
@@ -224,7 +228,7 @@ export function AdminPanel({ initialGreeting, initialPhotos, email }: Props) {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-t-xl text-sm font-semibold transition ${
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-t-xl text-[13px] font-semibold transition ${
               tab === id ? "bg-white text-rose-deep shadow-[0_-1px_0_#e8d6bb]" : "text-cocoa"
             }`}
           >
@@ -312,6 +316,10 @@ export function AdminPanel({ initialGreeting, initialPhotos, email }: Props) {
               </div>
             </div>
           </div>
+        ) : null}
+
+        {tab === "musica" ? (
+          <MusicSection supabase={supabase} greetingId={greetingId} musicPath={musicPath} setMusicPath={setMusicPath} />
         ) : null}
 
         {tab === "qr" ? <QrSection /> : null}
